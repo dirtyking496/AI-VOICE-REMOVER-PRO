@@ -36,21 +36,21 @@ class MainActivity : Activity() {
             android.app.AlertDialog.Builder(this)
                 .setTitle("AI Voice Remover Pro — Aide")
                 .setMessage(
-                    "INSTALLATION ET COMPATIBILITÉ\\n" +
-                    "• Android 8.0 (API 26) ou plus récent.\\n" +
-                    "• Le projet Android se trouve dans le dossier android/.\\n" +
-                    "• Pour créer l’APK : ouvrir android/ dans Android Studio, laisser Gradle terminer la synchronisation, puis choisir Build > Build APK(s).\\n" +
-                    "• Aucun APK précompilé n’est fourni dans le dépôt : Android Studio doit le générer.\\n\\n" +
-                    "CONDITIONS D’UTILISATION\\n" +
-                    "• Une connexion Internet est obligatoire. Le traitement IA s’effectue sur le serveur, pas directement sur le téléphone.\\n" +
-                    "• Une adresse HTTPS valide de l’API doit être saisie dans l’application.\\n" +
-                    "• Le serveur doit être démarré et accessible pour effectuer une séparation.\\n\\n" +
-                    "LIMITES ACTUELLES\\n" +
-                    "• Taille maximale d’envoi côté API : 150 Mo.\\n" +
-                    "• Le traitement peut prendre plusieurs minutes selon la durée du morceau, la charge et les ressources du serveur.\\n" +
-                    "• Le traitement peut échouer si le serveur manque de mémoire, de temps ou de ressources CPU.\\n" +
-                    "• Formats acceptés par l’API : MP3, WAV, FLAC, M4A, OGG, AAC, WMA et AIFF.\\n" +
-                    "• Les quatre pistes générées sont : voix, batterie, basse et autres instruments.\\n" +
+                    "INSTALLATION ET COMPATIBILITÉ\n" +
+                    "• Android 8.0 (API 26) ou plus récent.\n" +
+                    "• Le projet Android se trouve dans le dossier android/.\n" +
+                    "• Pour créer l’APK : ouvrir android/ dans Android Studio, laisser Gradle terminer la synchronisation, puis choisir Build > Build APK(s).\n" +
+                    "• Aucun APK précompilé n’est fourni dans le dépôt : Android Studio doit le générer.\n\n" +
+                    "CONDITIONS D’UTILISATION\n" +
+                    "• Une connexion Internet est obligatoire. Le traitement IA s’effectue sur le serveur, pas directement sur le téléphone.\n" +
+                    "• Une adresse HTTPS valide de l’API doit être saisie dans l’application.\n" +
+                    "• Le serveur doit être démarré et accessible pour effectuer une séparation.\n\n" +
+                    "LIMITES ACTUELLES\n" +
+                    "• Taille maximale d’envoi côté API : 150 Mo.\n" +
+                    "• Le traitement peut prendre plusieurs minutes selon la durée du morceau, la charge et les ressources du serveur.\n" +
+                    "• Le traitement peut échouer si le serveur manque de mémoire, de temps ou de ressources CPU.\n" +
+                    "• Formats acceptés par l’API : MP3, WAV, FLAC, M4A, OGG, AAC, WMA et AIFF.\n" +
+                    "• Les quatre pistes générées sont : voix, batterie, basse et autres instruments.\n" +
                     "• L’application ne fonctionne pas hors ligne."
                 )
                 .setPositiveButton("Compris", null)
