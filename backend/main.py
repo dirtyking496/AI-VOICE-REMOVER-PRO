@@ -16,6 +16,45 @@ def root():
 def health():
     return {"ok": True}
 
+
+@app.post("/remove-voice")
+async def remove_voice(file: UploadFile = File(...)):
+    """Retourne le mix instrumental WAV avec la voix retirée."""
+    suffix = Path(file.filename or "audio").suffix.lower()
+    if suffix not in ALLOWED:
+        raise HTTPException(415, "Format audio non pris en charge")
+    work = Path(tempfile.mkdtemp(prefix="voice-remover-"))
+    try:
+        source = work / f"input{suffix}"
+        size = 0
+        with source.open("wb") as out:
+            while chunk := await file.read(1024 * 1024):
+                size += len(chunk)
+                if size > MAX_BYTES:
+                    raise HTTPException(413, "Fichier trop volumineux")
+                out.write(chunk)
+        await file.close()
+        if size == 0:
+            raise HTTPException(400, "Fichier vide")
+        output = work / "separated"
+        cmd = ["python", "-m", "demucs", "-n", "htdemucs", "--two-stems=vocals", "--device", "cpu", "-o", str(output), str(source)]
+        try:
+            result = subprocess.run(cmd, capture_output=True, text=True, timeout=int(os.getenv("PROCESS_TIMEOUT", "7200")))
+        except subprocess.TimeoutExpired:
+            raise HTTPException(504, "Le traitement a dépassé le délai autorisé")
+        if result.returncode != 0:
+            raise HTTPException(500, (result.stderr or result.stdout or "Erreur Demucs")[-2500:])
+        instrumental = output / "htdemucs" / source.stem / "no_vocals.wav"
+        if not instrumental.exists():
+            raise HTTPException(500, "La piste instrumentale n'a pas été générée")
+        return FileResponse(instrumental, media_type="audio/wav", filename=f"{source.stem}_instrumental.wav", background=BackgroundTask(shutil.rmtree, work, ignore_errors=True))
+    except HTTPException:
+        shutil.rmtree(work, ignore_errors=True)
+        raise
+    except Exception as exc:
+        shutil.rmtree(work, ignore_errors=True)
+        raise HTTPException(500, f"Erreur interne : {exc}")
+
 @app.post("/separate")
 async def separate(file: UploadFile = File(...)):
     suffix = Path(file.filename or "audio").suffix.lower()
