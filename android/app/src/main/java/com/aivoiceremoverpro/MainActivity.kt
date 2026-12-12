@@ -19,11 +19,13 @@ import java.util.concurrent.TimeUnit
 class MainActivity : Activity() {
     private val pickAudio = 10
     private val saveZip = 11
+    private val saveInstrumental = 12
     private val client = OkHttpClient.Builder().connectTimeout(30, TimeUnit.SECONDS).readTimeout(2, TimeUnit.HOURS).writeTimeout(30, TimeUnit.MINUTES).build()
     private lateinit var status: TextView
     private lateinit var server: EditText
     private var selected: Uri? = null
     private var resultFile: File? = null
+    private var instrumentalFile: File? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,8 +63,12 @@ class MainActivity : Activity() {
         root.addView(server, LinearLayout.LayoutParams(-1,-2))
         val choose = makeButton("1  •  IMPORTER UN FICHIER AUDIO") { val i = Intent(Intent.ACTION_OPEN_DOCUMENT).apply { type = "audio/*"; addCategory(Intent.CATEGORY_OPENABLE) }; startActivityForResult(i,pickAudio) }
         root.addView(choose)
-        val process = makeButton("2  •  SÉPARER AVEC L'IA") { separate() }
+        root.addView(makeButton("2  •  RETIRER LA VOIX — GARDER LA MUSIQUE") { removeVoice() })
+        val process = makeButton("3  •  SÉPARER EN 4 PISTES IA") { separate() }
         root.addView(process)
+        root.addView(makeButton("4  •  ENREGISTRER LA MUSIQUE SANS VOIX") {
+            instrumentalFile?.let { val i=Intent(Intent.ACTION_CREATE_DOCUMENT).apply { type="audio/wav"; putExtra(Intent.EXTRA_TITLE,it.name) }; startActivityForResult(i,saveInstrumental) } ?: toast("Retire d'abord la voix")
+        })
         val save = makeButton("3  •  ENREGISTRER LES 4 PISTES") { resultFile?.let { val i=Intent(Intent.ACTION_CREATE_DOCUMENT).apply { type="application/zip"; putExtra(Intent.EXTRA_TITLE,it.name) }; startActivityForResult(i,saveZip) } ?: toast("Fais d'abord une séparation") }
         root.addView(save)
         status = TextView(this).apply { text = "Prêt. Choisis un fichier audio."; textSize=15f; setTextColor(Color.LTGRAY); setPadding(4,24,4,0) }
@@ -82,6 +88,10 @@ class MainActivity : Activity() {
         super.onActivityResult(requestCode,resultCode,data)
         if(resultCode!=Activity.RESULT_OK || data?.data==null) return
         if(requestCode==pickAudio){ selected=data.data; status.text="Fichier sélectionné : ${selected}" }
+        if(requestCode==saveZip || requestCode==saveInstrumental){
+            val source = if(requestCode==saveZip) resultFile else instrumentalFile
+            try { contentResolver.openOutputStream(data.data!!)?.use { out -> source?.inputStream()?.use { it.copyTo(out) } }; status.text="Fichier enregistré sur le téléphone."; toast("Enregistrement terminé") } catch(e:Exception){ toast("Erreur : ${e.message}") }
+        }
         if(requestCode==saveZip){
             val uri=data.data!!; try { contentResolver.openOutputStream(uri)?.use { out -> resultFile?.inputStream()?.use { it.copyTo(out) } }; status.text="Archive enregistrée sur le téléphone."; toast("Enregistrement terminé") } catch(e:Exception){ toast("Erreur d'enregistrement : ${e.message}") }
         }
@@ -105,6 +115,33 @@ class MainActivity : Activity() {
             else -> "wav"
         }
         return "audio_upload.$extension"
+    }
+
+
+    private fun removeVoice() {
+        val uri=selected ?: run { toast("Importe d'abord un fichier audio"); return }
+        val base=server.text.toString().trim().trimEnd('/')
+        if(!base.startsWith("https://")){ toast("Entre l'URL HTTPS du serveur IA"); return }
+        getSharedPreferences("settings", MODE_PRIVATE).edit().putString("server",base).apply()
+        status.text="Préparation du fichier…"
+        Thread {
+            val temp=File(cacheDir,"upload_audio")
+            try {
+                val input=contentResolver.openInputStream(uri) ?: throw Exception("Impossible de lire le fichier")
+                input.use { src -> temp.outputStream().use { src.copyTo(it) } }
+                val body=MultipartBody.Builder().setType(MultipartBody.FORM).addFormDataPart("file",audioUploadName(uri),temp.asRequestBody("application/octet-stream".toMediaType())).build()
+                val request=Request.Builder().url("$base/remove-voice").post(body).build()
+                runOnUiThread { status.text="IA : retrait de la voix en cours… Patiente quelques minutes." }
+                client.newCall(request).execute().use { response ->
+                    if(!response.isSuccessful) throw Exception("Serveur ${response.code}: ${response.body?.string()?.take(500)}")
+                    val target=File(cacheDir,"instrumental.wav")
+                    response.body?.byteStream()?.use { src -> FileOutputStream(target).use { src.copyTo(it) } } ?: throw Exception("Réponse audio vide")
+                    instrumentalFile=target
+                }
+                runOnUiThread { status.text="Terminé ! La musique sans voix est prête à enregistrer."; toast("Voix retirée avec l'IA") }
+            } catch(e:Exception) { runOnUiThread { status.text="Erreur : ${e.message}"; toast("Échec du retrait de voix") } }
+            finally { temp.delete() }
+        }.start()
     }
 
     private fun separate() {
