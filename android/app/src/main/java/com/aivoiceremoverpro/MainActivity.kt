@@ -4,6 +4,7 @@ import android.app.Activity
 import android.os.Bundle
 import android.content.Intent
 import android.net.Uri
+import android.provider.OpenableColumns
 import android.graphics.Color
 import android.view.Gravity
 import android.view.ViewGroup
@@ -61,6 +62,26 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun audioUploadName(uri: Uri): String {
+        var name: String? = null
+        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) name = cursor.getString(0)
+        }
+        if (!name.isNullOrBlank() && name!!.contains(".") && !name!!.endsWith(".")) return name!!
+        val extension = when (contentResolver.getType(uri)?.lowercase()) {
+            "audio/mpeg", "audio/mp3" -> "mp3"
+            "audio/wav", "audio/x-wav", "audio/wave" -> "wav"
+            "audio/flac", "audio/x-flac" -> "flac"
+            "audio/mp4", "audio/x-m4a" -> "m4a"
+            "audio/ogg", "application/ogg" -> "ogg"
+            "audio/aac", "audio/aacp" -> "aac"
+            "audio/x-ms-wma" -> "wma"
+            "audio/aiff", "audio/x-aiff" -> "aiff"
+            else -> "wav"
+        }
+        return "audio_upload.$extension"
+    }
+
     private fun separate() {
         val uri=selected ?: run { toast("Importe d'abord un fichier audio"); return }
         val base=server.text.toString().trim().trimEnd('/')
@@ -71,7 +92,8 @@ class MainActivity : Activity() {
             try {
                 val input=contentResolver.openInputStream(uri) ?: throw Exception("Impossible de lire le fichier")
                 val temp=File(cacheDir,"upload_audio"); input.use { src -> temp.outputStream().use { src.copyTo(it) } }
-                val body=MultipartBody.Builder().setType(MultipartBody.FORM).addFormDataPart("file","audio_upload",temp.asRequestBody("application/octet-stream".toMediaType())).build()
+                val uploadName = audioUploadName(uri)
+                val body=MultipartBody.Builder().setType(MultipartBody.FORM).addFormDataPart("file",uploadName,temp.asRequestBody("application/octet-stream".toMediaType())).build()
                 val request=Request.Builder().url("$base/separate").post(body).build()
                 runOnUiThread { status.text="Séparation IA en cours… Cela peut prendre plusieurs minutes." }
                 client.newCall(request).execute().use { response ->
