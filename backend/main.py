@@ -2,6 +2,7 @@ import os, shutil, subprocess, tempfile, zipfile
 from pathlib import Path
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
+from starlette.background import BackgroundTask
 
 app = FastAPI(title="AI Voice Remover Pro API", version="1.0.0")
 MAX_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", str(150 * 1024 * 1024)))
@@ -30,6 +31,7 @@ async def separate(file: UploadFile = File(...)):
                 if size > MAX_BYTES:
                     raise HTTPException(413, "Fichier trop volumineux")
                 out.write(chunk)
+        await file.close()
         if size == 0:
             raise HTTPException(400, "Fichier vide")
         output = work / "separated"
@@ -50,11 +52,11 @@ async def separate(file: UploadFile = File(...)):
         with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as z:
             for name in names:
                 z.write(stem_dir / f"{name}.wav", f"{name}.wav")
-        return FileResponse(archive, media_type="application/zip", filename=archive.name, background=None)
+        return FileResponse(archive, media_type="application/zip", filename=archive.name,
+                            background=BackgroundTask(shutil.rmtree, work, ignore_errors=True))
     except HTTPException:
         shutil.rmtree(work, ignore_errors=True)
         raise
     except Exception as exc:
         shutil.rmtree(work, ignore_errors=True)
         raise HTTPException(500, f"Erreur interne : {exc}")
-
