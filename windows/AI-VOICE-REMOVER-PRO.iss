@@ -5,7 +5,7 @@ AppVersion=1.0.0
 AppPublisher=AI VOICE REMOVER PRO
 DefaultDirName={autopf}\AI VOICE REMOVER PRO
 DefaultGroupName=AI VOICE REMOVER PRO
-OutputDir=..\\dist-installer
+OutputDir=..\dist-installer
 OutputBaseFilename=AI-VOICE-REMOVER-PRO-Setup
 Compression=lzma2
 SolidCompression=yes
@@ -14,7 +14,7 @@ ArchitecturesInstallIn64BitMode=x64
 PrivilegesRequired=admin
 
 [Files]
-Source: "dist\AI VOICE REMOVER PRO\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
+Source: "..\dist\AI VOICE REMOVER PRO\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 
 [Icons]
 Name: "{group}\AI VOICE REMOVER PRO"; Filename: "{app}\AI VOICE REMOVER PRO.exe"
