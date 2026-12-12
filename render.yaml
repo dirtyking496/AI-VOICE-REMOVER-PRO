@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: ai-voice-remover-pro-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: standard
+    healthCheckPath: /health
+    envVars:
+      - key: MAX_UPLOAD_BYTES
+        value: "157286400"
+      - key: PROCESS_TIMEOUT
+        value: "7200"
