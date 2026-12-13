@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090b10"><title>AI Voice Remover Pro</title>
+<style>
+:root{color-scheme:dark;--bg:#090b10;--panel:#121722;--line:#273142;--red:#ff4053;--muted:#9aa6b8;--green:#35d49a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#252c3d 0,#090b10 55%);color:#f5f7fb;font:16px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+main{width:min(760px,100%);margin:auto;padding:38px 18px 60px}.brand{text-align:center;margin-bottom:28px}.mark{display:inline-grid;place-items:center;width:58px;height:58px;border:1px solid #77313d;border-radius:18px;background:#29141a;color:var(--red);font-size:27px;font-weight:900;box-shadow:0 0 35px #ff405326}
+h1{font-size:clamp(27px,6vw,42px);letter-spacing:-1.5px;margin:15px 0 5px}.brand p{margin:0;color:var(--muted)}
+.panel{background:#121722eF;border:1px solid var(--line);border-radius:22px;padding:22px;margin:16px 0;box-shadow:0 18px 55px #0005}
+label{display:block;font-weight:650;margin-bottom:9px}.hint{color:var(--muted);font-size:13px;line-height:1.5}
+input[type=url],input[type=file]{width:100%;border:1px solid #344055;background:#0b1019;color:#fff;border-radius:12px;padding:13px;font:inherit}
+input[type=file]{padding:18px;border-style:dashed}.modes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+button{border:0;border-radius:12px;padding:15px 13px;font:700 15px system-ui;cursor:pointer;background:linear-gradient(135deg,#ff4053,#b91e39);color:white;min-height:52px}
+button.secondary{background:#252f40;border:1px solid #3b475b}button:disabled{opacity:.45;cursor:not-allowed}
+.status{display:flex;gap:10px;align-items:center;margin-top:16px;padding:13px;border-radius:12px;background:#0b1019;color:var(--muted);font-size:14px;min-height:48px}
+.dot{width:9px;height:9px;border-radius:50%;background:#778195;flex:none}.dot.ok{background:var(--green);box-shadow:0 0 12px var(--green)}.dot.bad{background:var(--red)}
+progress{width:100%;height:8px;margin-top:16px;accent-color:var(--red);display:none}
+.result{display:none;margin-top:16px;padding:14px;border:1px solid #236b53;border-radius:12px;background:#10251f}
+a.download{display:block;text-align:center;margin-top:10px;padding:13px;border-radius:10px;background:#1c7658;color:white;text-decoration:none;font-weight:700}
+footer{text-align:center;color:#778195;font-size:12px;margin-top:22px}
+@media(max-width:540px){main{padding-top:25px}.panel{padding:17px}.modes{grid-template-columns:1fr}}
+</style>
+</head>
+<body><main>
+<header class="brand"><div class="mark">AI</div><h1>VOICE REMOVER <span style="color:#ff4053">PRO</span></h1><p>Séparation audio par intelligence artificielle Demucs</p></header>
+<section class="panel">
+<label for="api">Serveur IA (adresse HTTPS)</label>
+<input id="api" type="url" placeholder="https://ton-serveur-ia.onrender.com" autocomplete="url">
+<p class="hint">L'interface est hébergée sur Vercel. Le traitement audio se fait sur le serveur IA séparé. Entre son adresse une seule fois; elle sera mémorisée sur cet appareil.</p>
+<div class="status" id="health"><span class="dot"></span><span>Serveur non configuré</span></div>
+</section>
+<section class="panel">
+<label for="audio">1. Choisir un fichier audio</label>
+<input id="audio" type="file" accept="audio/*,.mp3,.wav,.flac,.m4a,.ogg,.aac,.wma,.aiff">
+<p class="hint">MP3, WAV, FLAC, M4A, OGG, AAC, WMA ou AIFF. Maximum actuel : 150 Mo.</p>
+<div class="modes">
+<button id="remove">2. Retirer la voix</button>
+<button id="stems" class="secondary">Séparer en 4 pistes</button>
+</div>
+<progress id="progress" max="100" value="0"></progress>
+<div class="status" id="status" aria-live="polite"><span class="dot"></span><span>Prêt. Sélectionne un morceau.</span></div>
+<div class="result" id="result"><strong>Traitement terminé.</strong><div id="resultText" class="hint"></div><a id="download" class="download" href="#" download>Télécharger le résultat</a></div>
+</section>
+<footer>AI-VOICE-REMOVER-PRO • Traitement sur serveur • Les fichiers temporaires sont supprimés après le traitement.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id), api=$('api'), audio=$('audio'), statusBox=$('status'), health=$('health'), progress=$('progress'), result=$('result');
+api.value=localStorage.getItem('ai-vrp-api')||'';
+function base(){const v=api.value.trim().replace(/\/+$/,'');if(!/^https:\/\//i.test(v))throw Error("Entre une adresse HTTPS valide pour le serveur IA.");localStorage.setItem('ai-vrp-api',v);return v}
+function message(el,text,kind=''){el.replaceChildren();const dot=document.createElement('span');dot.className='dot '+kind;const span=document.createElement('span');span.textContent=text;el.append(dot,span)}
+async function check(){try{const r=await fetch(base()+'/health',{method:'GET'});if(!r.ok)throw Error('HTTP '+r.status);message(health,'Serveur IA connecté','ok')}catch(e){message(health,e.message.includes('HTTPS')?'Serveur non configuré':'Serveur inaccessible — vérifie l’adresse et son état.','bad')}}
+api.addEventListener('change',check);api.addEventListener('blur',()=>{if(api.value.trim())check()});if(api.value)check();
+async function process(mode){result.style.display='none';let url;try{url=base()}catch(e){message(statusBox,e.message,'bad');return}
+const file=audio.files[0];if(!file){message(statusBox,'Choisis un fichier audio avant de lancer le traitement.','bad');return}
+if(file.size>150*1024*1024){message(statusBox,'Le fichier dépasse la limite actuelle de 150 Mo.','bad');return}
+$('remove').disabled=$('stems').disabled=true;progress.style.display='block';progress.value=0;message(statusBox,'Envoi du fichier…');
+try{const data=new FormData();data.append('file',file,file.name);const xhr=new XMLHttpRequest();const response=await new Promise((resolve,reject)=>{xhr.open('POST',url+(mode==='remove'?'/remove-voice':'/separate'));xhr.upload.onprogress=e=>{if(e.lengthComputable){progress.value=Math.round(e.loaded/e.total*35);message(statusBox,'Envoi : '+Math.round(e.loaded/e.total*100)+' %')}};xhr.upload.onload=()=>message(statusBox,'Analyse IA en cours…');xhr.onerror=()=>reject(Error('Connexion au serveur interrompue.'));xhr.ontimeout=()=>reject(Error('Le serveur a dépassé le délai.'));xhr.timeout=2*60*60*1000;xhr.onload=()=>{if(xhr.status<200||xhr.status>=300){const reader=new FileReader();reader.onload=()=>reject(Error(String(reader.result||'Erreur serveur').slice(0,700)));reader.readAsText(xhr.response);return}resolve(xhr.response)};xhr.responseType='blob';xhr.send(data)});
+progress.value=100;const blob=response;const link=URL.createObjectURL(blob);$('download').href=link;$('download').download=mode==='remove'?file.name.replace(/\.[^.]+$/,'')+'_instrumental.wav':'AI-VOICE-REMOVER-PRO-stems.zip';$('resultText').textContent=mode==='remove'?'Musique sans voix • WAV':'Voix, batterie, basse et autres instruments • ZIP';result.style.display='block';message(statusBox,'Terminé — ton fichier est prêt.','ok')
+}catch(e){message(statusBox,e.message||'Une erreur est survenue.','bad')}finally{$('remove').disabled=$('stems').disabled=false}}
+$('remove').addEventListener('click',()=>process('remove'));$('stems').addEventListener('click',()=>process('stems'));
+</script></body></html>
