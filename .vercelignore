@@ -1,0 +1,28 @@
+# Vercel only hosts the lightweight static web interface.
+# The AI API is deployed separately with Render/Docker.
+# Android and Windows apps are built separately with their own workflows.
+
+/android
+/backend
+/windows
+/.github
+
+# Local/build artifacts and packaged installers
+**/node_modules
+**/.venv
+**/venv
+**/__pycache__
+**/.pytest_cache
+**/dist
+**/build
+**/*.exe
+**/*.msi
+**/*.apk
+**/*.aab
+**/*.zip
+**/*.whl
+**/*.pt
+**/*.pth
+**/*.ckpt
+**/*.onnx
+**/*.model
