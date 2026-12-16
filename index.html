@@ -20,15 +20,25 @@ progress{width:100%;height:8px;margin-top:16px;accent-color:var(--red);display:n
 .result{display:none;margin-top:16px;padding:14px;border:1px solid #236b53;border-radius:12px;background:#10251f}
 a.download{display:block;text-align:center;margin-top:10px;padding:13px;border-radius:10px;background:#1c7658;color:white;text-decoration:none;font-weight:700}
 footer{text-align:center;color:#778195;font-size:12px;margin-top:22px}
+.free-card{border-color:#236b53;background:linear-gradient(145deg,#10251f,#121722)}.free-label{display:inline-block;color:#79e3b8;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}.free-action{display:block;text-align:center;text-decoration:none;border-radius:12px;padding:15px 13px;background:linear-gradient(135deg,#20a879,#126b50);color:#fff;font-weight:800;margin-top:14px;min-height:52px}.free-action:focus-visible{outline:3px solid #79e3b8;outline-offset:3px}.divider-note{display:flex;align-items:center;gap:10px;color:#778195;font-size:12px;margin:18px 0}.divider-note:before,.divider-note:after{content:"";height:1px;background:#273142;flex:1}
+
 @media(max-width:540px){main{padding-top:25px}.panel{padding:17px}.modes{grid-template-columns:1fr}}
 </style>
 </head>
 <body><main>
 <header class="brand"><div class="mark">AI</div><h1>VOICE REMOVER <span style="color:#ff4053">PRO</span></h1><p>Séparation audio par intelligence artificielle Demucs</p></header>
+<section class="panel free-card" aria-labelledby="free-title">
+<span class="free-label">Mode gratuit recommandé</span>
+<h2 id="free-title" style="margin:0 0 8px;font-size:22px">Traiter avec Google Colab</h2>
+<p class="hint">Aucun abonnement Render et aucun serveur à configurer. Ouvre le notebook gratuit, démarre l'environnement, importe ta chanson et choisis la séparation en 2 ou 4 pistes. La disponibilité du GPU gratuit varie et les sessions peuvent expirer.</p>
+<a class="free-action" href="https://colab.research.google.com/github/dirtyking496/AI-VOICE-REMOVER-PRO/blob/main/colab/AI-VOICE-REMOVER-PRO-Colab.ipynb" target="_blank" rel="noopener noreferrer">Ouvrir le traitement gratuit dans Colab ↗</a>
+<p class="hint" style="margin-bottom:0">Le fichier est envoyé directement à ta session Colab. Il n'est pas transmis par cette page.</p>
+</section>
+<div class="divider-note">OU UTILISER TON PROPRE SERVEUR</div>
 <section class="panel">
 <label for="api">Serveur IA (adresse HTTPS)</label>
-<input id="api" type="url" placeholder="https://ton-serveur-ia.onrender.com" autocomplete="url">
-<p class="hint">L'interface est hébergée sur Vercel. Le traitement audio se fait sur le serveur IA séparé. Entre son adresse une seule fois; elle sera mémorisée sur cet appareil.</p>
+<input id="api" type="url" placeholder="https://adresse-de-ton-serveur-personnel" autocomplete="url">
+<p class="hint">Cette zone est facultative. Elle sert uniquement si tu possèdes déjà un serveur IA personnel. Pour ne rien payer, utilise plutôt le bouton Google Colab ci-dessus.</p>
 <div class="status" id="health"><span class="dot"></span><span>Serveur non configuré</span></div>
 </section>
 <section class="panel">
@@ -43,7 +53,7 @@ footer{text-align:center;color:#778195;font-size:12px;margin-top:22px}
 <div class="status" id="status" aria-live="polite"><span class="dot"></span><span>Prêt. Sélectionne un morceau.</span></div>
 <div class="result" id="result"><strong>Traitement terminé.</strong><div id="resultText" class="hint"></div><a id="download" class="download" href="#" download>Télécharger le résultat</a></div>
 </section>
-<footer>AI-VOICE-REMOVER-PRO • Traitement sur serveur • Les fichiers temporaires sont supprimés après le traitement.</footer>
+<footer>AI-VOICE-REMOVER-PRO • Mode gratuit Colab ou serveur personnel • Aucun hébergement payant requis pour utiliser Colab.</footer>
 </main>
 <script>
 const $=id=>document.getElementById(id), api=$('api'), audio=$('audio'), statusBox=$('status'), health=$('health'), progress=$('progress'), result=$('result');
