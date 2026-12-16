@@ -1,12 +1,15 @@
+import json
 import os, shutil, subprocess, tempfile, zipfile
 from pathlib import Path
+from urllib.request import Request as UrlRequest, urlopen
+from urllib.error import HTTPError, URLError
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
 from starlette.background import BackgroundTask
 
-app = FastAPI(title="AI Voice Remover Pro API", version="1.1.0")
-# The static Vercel website calls this API directly. No cookies or credentials are used.
+app = FastAPI(title="AI Voice Remover Pro API", version="1.2.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -19,11 +22,66 @@ ALLOWED = {".mp3", ".wav", ".flac", ".m4a", ".ogg", ".aac", ".wma", ".aiff"}
 
 @app.get("/")
 def root():
-    return {"app": "AI-VOICE-REMOVER-PRO", "status": "online", "health": "/health"}
+    return {"app": "AI-VOICE-REMOVER-PRO", "status": "online", "health": "/health", "assistant": "/sylvainia/chat"}
 
 @app.get("/health")
 def health():
     return {"ok": True}
+
+class ChatMessage(BaseModel):
+    role: str
+    content: str = Field(min_length=1, max_length=4000)
+
+class ChatRequest(BaseModel):
+    messages: list[ChatMessage] = Field(min_length=1, max_length=20)
+
+@app.post("/sylvainia/chat")
+def sylvainia_chat(payload: ChatRequest):
+    """Relais sécurisé : la clé du fournisseur IA reste dans les variables Render."""
+    api_key = os.getenv("OPENAI_API_KEY", "").strip()
+    if not api_key:
+        raise HTTPException(503, "SylvainIA n'est pas configuré : ajoute OPENAI_API_KEY dans les variables d'environnement Render.")
+    history = []
+    for item in payload.messages:
+        if item.role not in ("user", "assistant"):
+            raise HTTPException(400, "Rôle de message invalide.")
+        history.append({"role": item.role, "content": item.content})
+    body = {
+        "model": os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
+        "messages": [
+            {"role": "system", "content": (
+                "Tu es SylvainIA, l'assistant intégré à AI-VOICE-REMOVER-PRO. "
+                "Réponds en français clair et québécois naturel, avec des étapes pratiques. "
+                "Aide surtout avec le retrait de voix, la séparation Demucs, les pistes vocals/drums/bass/other, "
+                "les formats audio, l'importation et l'exportation, Android et le dépannage de l'application. "
+                "N'affirme jamais avoir traité un fichier, modifié un compte ou déployé un serveur si ce n'est pas vrai. "
+                "Si une information manque, demande-la simplement. Ne demande jamais à l'utilisateur de coller une clé secrète dans le clavardage."
+            )}
+        ] + history,
+        "temperature": 0.5,
+        "max_tokens": 700
+    }
+    endpoint = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1/chat/completions").strip()
+    request = UrlRequest(
+        endpoint,
+        data=json.dumps(body).encode("utf-8"),
+        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+        method="POST"
+    )
+    try:
+        with urlopen(request, timeout=60) as response:
+            result = json.loads(response.read().decode("utf-8"))
+        answer = result["choices"][0]["message"]["content"].strip()
+        if not answer:
+            raise ValueError("Réponse vide")
+        return {"reply": answer}
+    except HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")[:500]
+        raise HTTPException(502, f"Le fournisseur IA a répondu {exc.code}: {detail}")
+    except (URLError, TimeoutError):
+        raise HTTPException(504, "SylvainIA ne répond pas pour le moment. Réessaie dans quelques instants.")
+    except (KeyError, IndexError, ValueError, json.JSONDecodeError):
+        raise HTTPException(502, "Réponse invalide du fournisseur IA.")
 
 def _validate_file(file: UploadFile):
     suffix = Path(file.filename or "audio").suffix.lower()
