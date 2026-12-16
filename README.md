@@ -15,11 +15,24 @@ Connecter le dépôt GitHub dirtyking496/AI-VOICE-REMOVER-PRO à un projet Verce
 
 L'interface Web demande l'URL HTTPS du serveur IA et la mémorise sur l'appareil.
 
-## Déploiement de l'API IA
+## Utilisation gratuite recommandée — Google Colab
 
-Le fichier render.yaml décrit un service Docker utilisant backend/Dockerfile. Il faut une instance avec plusieurs Go de RAM (4 Go minimum recommandé, davantage pour les gros fichiers). Le traitement Demucs peut entraîner des frais d'hébergement : vérifier le prix du plan avant de créer ou mettre à niveau une instance.
+Aucun serveur Render payant n'est nécessaire. Ouvrir directement le notebook :
+[AI-VOICE-REMOVER-PRO — Google Colab](https://colab.research.google.com/github/dirtyking496/AI-VOICE-REMOVER-PRO/blob/main/colab/AI-VOICE-REMOVER-PRO-Colab.ipynb).
 
-Après déploiement, copier l'URL HTTPS du service dans l'interface Web ou dans l'application Android.
+1. Dans Colab, choisir **Exécution → Modifier le type d'exécution → GPU** si un GPU gratuit est disponible.
+2. Exécuter les cellules dans l'ordre.
+3. Importer le ou les fichiers audio.
+4. Choisir **2 pistes** pour obtenir voix + instrumental, ou **4 pistes** pour obtenir voix, batterie, basse et autres instruments.
+5. Télécharger l'archive ZIP créée.
+
+**Limites du gratuit :** Google décide de la disponibilité du GPU, les sessions peuvent expirer ou être interrompues et les quotas peuvent varier. Cette méthode traite les fichiers dans Colab; elle ne transforme pas Colab en API permanente pour l'interface web ou l'application Android.
+
+## Serveur personnel (facultatif)
+
+Le backend Docker dans `backend/` peut être lancé sur un ordinateur personnel ou un serveur que tu possèdes déjà. Il faut plusieurs Go de mémoire (4 Go minimum recommandé). Cela évite un abonnement d'hébergement tiers, mais l'ordinateur doit rester allumé et accessible pour recevoir les fichiers.
+
+L'interface web conserve la connexion à une API personnelle comme option avancée. Le mode Colab gratuit fonctionne séparément et ne nécessite aucune adresse de serveur.
 
 ## Fonctions
 
